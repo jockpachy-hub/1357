@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1-3-5-7 Spaced Repetition Calculator — MAA303 & MMM132</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            notion: {
+              bg: '#191919',
+              card: '#202020',
+              hover: '#262626',
+              border: '#2F2F2F',
+              text: '#EBEBEB',
+              muted: '#9B9A97',
+              accent: '#2383E2',
+              green: '#2EAADC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #191919;
+      color: #EBEBEB;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+      cursor: pointer;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #191919;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #333333;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-[#2383E2]/30 selection:text-white">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl border border-[#2F2F2F] bg-[#252525] px-4 py-3 text-sm font-medium text-[#EBEBEB] shadow-2xl transition-all duration-200">
+    <span id="toast-icon" class="text-emerald-400">✓</span>
+    <span id="toast-msg">Copied to clipboard</span>
+  </div>
+
+  <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+    
+    <!-- Header -->
+    <header class="mb-8 flex flex-col justify-between gap-4 border-b border-[#2F2F2F] pb-6 sm:flex-row sm:items-center">
+      <div>
+        <div class="mb-2 inline-flex items-center gap-2 rounded-lg border border-[#2F2F2F] bg-[#202020] px-2.5 py-1 text-xs font-medium text-[#9B9A97]">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          Deakin University • Trimester Catch-Up & Mastery Planner
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          1-3-5-7 Spaced Repetition Calculator
+        </h1>
+        <p class="mt-1 text-sm text-[#9B9A97]">
+          Pick any <span class="text-[#EBEBEB] font-medium">Day 1</span> start date to calculate exact active recall dates for <span class="text-blue-400 font-medium">MAA303</span> and <span class="text-purple-400 font-medium">MMM132</span>.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="loadRecommendedCatchUp()" class="inline-flex items-center gap-2 rounded-xl border border-[#2F2F2F] bg-[#202020] px-3.5 py-2.5 text-xs font-medium text-[#EBEBEB] transition hover:border-[#454545] hover:bg-[#262626]">
+          <span>⚡ Load 2-Week Catch-Up Plan</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Controls & Presets Section -->
+    <section class="mb-6 rounded-2xl border border-[#2F2F2F] bg-[#202020] p-5 sm:p-6">
+      
+      <!-- Quick Presets -->
+      <div class="mb-5">
+        <label class="mb-2.5 block text-xs font-semibold uppercase tracking-wider text-[#9B9A97]">
+          Quick Start Presets
+        </label>
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <button onclick="applyPreset('2026-11-19', 'MAA303', 'Chapter 1: Assurance Framework & Agency Theory')" class="group flex flex-col items-start rounded-xl border border-[#2F2F2F] bg-[#191919] p-3 text-left transition hover:border-blue-500/60 hover:bg-[#242424]">
+            <div class="flex w-full items-center justify-between">
+              <span class="text-xs font-semibold text-blue-400">Tomorrow • MAA303 Wk 1</span>
+              <span class="rounded bg-blue-500/10 px-1.5 py-0.5 font-mono text-[10px] text-blue-300">Start Here</span>
+            </div>
+            <span class="mt-1 text-sm font-medium text-[#EBEBEB]">Thu, Nov 19, 2026</span>
+          </button>
+
+          <button onclick="applyPreset('2026-11-20', 'MMM132', 'Chapter 1: Introduction to Management & Mintzberg\'s Roles')" class="group flex flex-col items-start rounded-xl border border-[#2F2F2F] bg-[#191919] p-3 text-left transition hover:border-purple-500/60 hover:bg-[#242424]">
+            <div class="flex w-full items-center justify-between">
+              <span class="text-xs font-semibold text-purple-400">Friday • MMM132 Wk 1</span>
+              <span class="rounded bg-purple-500/10 px-1.5 py-0.5 font-mono text-[10px] text-purple-300">Day 2</span>
+            </div>
+            <span class="mt-1 text-sm font-medium text-[#EBEBEB]">Fri, Nov 20, 2026</span>
+          </button>
+
+          <button onclick="applyPreset('2026-11-23', 'MAA303', 'Chapter 2: Ethics Independence (APES 110) & Legal Liability')" class="group flex flex-col items-start rounded-xl border border-[#2F2F2F] bg-[#191919] p-3 text-left transition hover:border-emerald-500/60 hover:bg-[#242424]">
+            <div class="flex w-full items-center justify-between">
+              <span class="text-xs font-semibold text-emerald-400">Next Monday • Wk 2 Cycle</span>
+              <span class="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">Next Wk</span>
+            </div>
+            <span class="mt-1 text-sm font-medium text-[#EBEBEB]">Mon, Nov 23, 2026</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Inputs Grid -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+        <!-- Day 1 Date Picker -->
+        <div class="md:col-span-4">
+          <label for="startDate" class="mb-1.5 block text-xs font-medium text-[#9B9A97]">
+            Day 1 Start Date
+          </label>
+          <input
+            type="date"
+            id="startDate"
+            value="2026-11-19"
+            onchange="recalculate()"
+            class="w-full rounded-xl border border-[#2F2F2F] bg-[#191919] px-3.5 py-2.5 text-sm font-medium text-white outline-none transition focus:border-[#2383E2]"
+          />
+        </div>
+
+        <!-- Unit Selector -->
+        <div class="md:col-span-3">
+          <label for="unitSelect" class="mb-1.5 block text-xs font-medium text-[#9B9A97]">
+            Unit
+          </label>
+          <select
+            id="unitSelect"
+            onchange="populateChapters(); recalculate();"
+            class="w-full rounded-xl border border-[#2F2F2F] bg-[#191919] px-3.5 py-2.5 text-sm font-medium text-white outline-none transition focus:border-[#2383E2]"
+          >
+            <option value="MAA303">MAA303 — Audit & Assurance</option>
+            <option value="MMM132">MMM132 — Management</option>
+          </select>
+        </div>
+
+        <!-- Chapter / Topic Selector -->
+        <div class="md:col-span-5">
+          <label for="chapterSelect" class="mb-1.5 block text-xs font-medium text-[#9B9A97]">
+            Chapter / Subsection
+          </label>
+          <select
+            id="chapterSelect"
+            onchange="recalculate()"
+            class="w-full rounded-xl border border-[#2F2F2F] bg-[#191919] px-3.5 py-2.5 text-sm font-medium text-white outline-none transition focus:border-[#2383E2]"
+          ></select>
+        </div>
+      </div>
+
+      <!-- Optional Custom Topic Override -->
+      <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex-1">
+          <input
+            type="text"
+            id="customTopic"
+            oninput="recalculate()"
+            placeholder="Optional: Type a specific subsection (e.g., 1.1 Assurance vs Auditing)..."
+            class="w-full rounded-xl border border-[#2F2F2F] bg-[#191919] px-3.5 py-2 text-xs text-[#EBEBEB] placeholder-[#6B6B6B] outline-none transition focus:border-[#2383E2]"
+          />
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copySingleSchedule()" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#2F2F2F] bg-[#191919] px-3.5 py-2 text-xs font-medium text-[#EBEBEB] transition hover:bg-[#2A2A2A]">
+            <span>📋 Copy Dates</span>
+          </button>
+          <button onclick="addToSchedule()" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2383E2] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1E73C7]">
+            <span>+ Add to Catch-Up Schedule</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Card Output Grid -->
+    <section class="mb-8">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-[#9B9A97]">
+          Calculated 1-3-5-7 Review Timeline
+        </h2>
+        <span id="activeTopicLabel" class="text-xs font-medium text-[#EBEBEB]"></span>
+      </div>
+
+      <div id="cardsGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Cards injected by JS -->
+      </div>
+    </section>
+
+    <!-- Catch-Up Schedule & Combined Daily Agenda -->
+    <section class="mb-8 rounded-2xl border border-[#2F2F2F] bg-[#202020] p-5 sm:p-6">
+      <div class="mb-5 flex flex-col justify-between gap-4 border-b border-[#2F2F2F] pb-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 class="text-lg font-semibold text-white">Your Combined Study & Catch-Up Schedule</h2>
+          <p class="text-xs text-[#9B9A97]">
+            Stack multiple chapters to see exactly which D1, D3, D5, and D7 tasks land on each day.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- View Toggle -->
+          <div class="inline-flex rounded-xl border border-[#2F2F2F] bg-[#191919] p-1">
+            <button id="btnViewAgenda" onclick="setScheduleView('agenda')" class="rounded-lg bg-[#2A2A2A] px-3 py-1.5 text-xs font-medium text-white transition">
+              📅 Daily Agenda
+            </button>
+            <button id="btnViewTable" onclick="setScheduleView('table')" class="rounded-lg px-3 py-1.5 text-xs font-medium text-[#9B9A97] transition hover:text-white">
+              📚 By Chapter
+            </button>
+          </div>
+
+          <button onclick="copyFullAgenda()" class="inline-flex items-center gap-1.5 rounded-xl border border-[#2F2F2F] bg-[#191919] px-3 py-2 text-xs font-medium text-[#EBEBEB] transition hover:bg-[#2A2A2A]">
+            <span>📋 Copy Plan</span>
+          </button>
+
+          <button onclick="clearSchedule()" class="inline-flex items-center gap-1.5 rounded-xl border border-[#2F2F2F] bg-[#191919] px-3 py-2 text-xs font-medium text-rose-400 transition hover:bg-rose-500/10">
+            <span>Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptySchedule" class="hidden rounded-xl border border-dashed border-[#2F2F2F] bg-[#191919] py-10 text-center">
+        <p class="text-sm font-medium text-[#EBEBEB]">No chapters added to your catch-up queue yet.</p>
+        <p class="mt-1 text-xs text-[#9B9A97]">Click <span class="text-[#2383E2] font-medium">+ Add to Catch-Up Schedule</span> above or load the recommended 2-week plan.</p>
+      </div>
+
+      <!-- Daily Agenda View -->
+      <div id="agendaView" class="space-y-3"></div>
+
+      <!-- Chapter Table View -->
+      <div id="tableView" class="hidden overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="border-b border-[#2F2F2F] text-[#9B9A97]">
+              <th class="pb-3 pr-4 font-semibold">Unit & Topic</th>
+              <th class="pb-3 px-3 font-semibold text-blue-400">Day 1 (+0d)</th>
+              <th class="pb-3 px-3 font-semibold text-amber-400">Day 3 (+2d)</th>
+              <th class="pb-3 px-3 font-semibold text-purple-400">Day 5 (+4d)</th>
+              <th class="pb-3 px-3 font-semibold text-emerald-400">Day 7 (+6d)</th>
+              <th class="pb-3 pl-3 text-right font-semibold">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-[#2F2F2F]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Collapsible Notion Formula Reference Drawer -->
+    <section class="rounded-2xl border border-[#2F2F2F] bg-[#202020] overflow-hidden">
+      <button onclick="toggleFormulaDrawer()" class="flex w-full items-center justify-between px-5 py-4 text-left transition hover:bg-[#252525]">
+        <div class="flex items-center gap-2.5">
+          <span class="rounded-lg bg-[#2A2A2A] px-2 py-1 font-mono text-xs text-[#EBEBEB]">Σ</span>
+          <div>
+            <h3 class="text-sm font-semibold text-white">Notion Formula Reference (Show All 4 Dates Inside Notion)</h3>
+            <p class="text-xs text-[#9B9A97]">Optional formula to display D1, D3, D5, and D7 dates directly in your 3_Subsections table</p>
+          </div>
+        </div>
+        <span id="drawerChevron" class="text-xs text-[#9B9A97] transition-transform duration-200">▼</span>
+      </button>
+
+      <div id="formulaDrawer" class="hidden border-t border-[#2F2F2F] bg-[#191919] p-5">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="text-xs font-medium text-[#9B9A97]">Paste into a Formula column in <code class="text-[#EBEBEB]">3_Subsections.csv</code>:</span>
+          <button onclick="copyNotionFormula()" class="rounded-lg border border-[#2F2F2F] bg-[#202020] px-2.5 py-1 text-xs font-medium text-[#EBEBEB] hover:bg-[#2A2A2A]">
+            Copy Formula
+          </button>
+        </div>
+        <pre id="notionFormulaCode" class="overflow-x-auto rounded-xl border border-[#2F2F2F] bg-[#141414] p-4 font-mono text-xs leading-relaxed text-emerald-300">if(
+  empty(prop("Day 1 Date")),
+  "⏳ Set Day 1 Date",
+  "D1: " + formatDate(prop("Day 1 Date"), "MMM D") +
+  "  •  D3: " + formatDate(dateAdd(prop("Day 1 Date"), 2, "days"), "MMM D") +
+  "  •  D5: " + formatDate(dateAdd(prop("Day 1 Date"), 4, "days"), "MMM D") +
+  "  •  D7: " + formatDate(dateAdd(prop("Day 1 Date"), 6, "days"), "MMM D")
+)</pre>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Curriculum Data for MAA303 & MMM132
+    const CURRICULUM = {
+      MAA303: [
+        "Chapter 1: Assurance Framework & Agency Theory (1.1–1.3)",
+        "Chapter 2: Ethics Independence (APES 110) & Legal Liability (2.1–2.3)",
+        "Chapter 3: Audit Planning Client Acceptance & Analytical Procedures (3.1–3.3)",
+        "Chapter 4: Audit Risk Model & Materiality (ASA 315/320) (4.1–4.3)",
+        "Chapter 5: Internal Controls & Control Risk Assessment (5.1–5.3)",
+        "Chapter 6: Financial Statement Assertions & Audit Evidence (6.1–6.3)",
+        "Chapter 7: Substantive Testing — Revenue & Receivables (7.1–7.3)",
+        "Chapter 8: Substantive Testing — Inventory Purchases & Payables (8.1–8.3)",
+        "Chapter 9: Audit Sampling (ASA 530) & Using Work of Others (9.1–9.3)",
+        "Chapter 10: Subsequent Events Going Concern & Completion (10.1–10.3)",
+        "Chapter 11: Audit Opinions & Modifications (ASA 700/705) (11.1–11.3)"
+      ],
+      MMM132: [
+        "Chapter 1: Introduction to Management & Mintzberg's Roles (1.1–1.3)",
+        "Chapter 2: Organizational Environment Culture & Stakeholders (2.1–2.3)",
+        "Chapter 3: Ethics Corporate Social Responsibility & Sustainability (3.1–3.3)",
+        "Chapter 4: Decision-Making Models Biases & Bounded Rationality (4.1–4.3)",
+        "Chapter 5: Strategic Management SWOT & Porter's Five Forces (5.1–5.3)",
+        "Chapter 6: Organizational Structure Design & Agility (6.1–6.3)",
+        "Chapter 7: Managing Change Innovation & Resistance (7.1–7.3)",
+        "Chapter 8: Leadership Theories & Situational Models (8.1–8.3)",
+        "Chapter 9: Motivation Theories & Employee Engagement (9.1–9.3)",
+        "Chapter 10: Teams Group Dynamics Conflict & Communication (10.1–10.3)",
+        "Chapter 11: Organizational Control & Performance Systems (11.1–11.3)"
+      ]
+    };
+
+    const STAGES = [
+      {
+        key: 'D1',
+        label: 'Day 1',
+        offset: 0,
+        offsetText: 'Start Date (+0d)',
+        title: 'Initial Learn & Brain Dump',
+        desc: 'Watch lecture/read notes, then write a 10-min closed-book brain dump in Notion.',
+        badgeBg: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+        borderAccent: 'hover:border-blue-500/50',
+        dotColor: 'bg-blue-400'
+      },
+      {
+        key: 'D3',
+        label: 'Day 3',
+        offset: 2,
+        offsetText: '+2 Days',
+        title: 'Active Recall Check',
+        desc: 'Redraw management models or write out ASA rules & assertions completely from scratch.',
+        badgeBg: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+        borderAccent: 'hover:border-amber-500/50',
+        dotColor: 'bg-amber-400'
+      },
+      {
+        key: 'D5',
+        label: 'Day 5',
+        offset: 4,
+        offsetText: '+4 Days',
+        title: 'Case & Tutorial Application',
+        desc: 'Complete closed-book tutorial questions or apply theory to audit/business scenarios.',
+        badgeBg: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+        borderAccent: 'hover:border-purple-500/50',
+        dotColor: 'bg-purple-400'
+      },
+      {
+        key: 'D7',
+        label: 'Day 7',
+        offset: 6,
+        offsetText: '+6 Days',
+        title: 'Final Quiz & RAG Rating',
+        desc: '15-min rapid quiz. Rate 🟢 Green (85%+ Mastered) or 🟡 Yellow / 🔴 Red (Carry Over).',
+        badgeBg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+        borderAccent: 'hover:border-emerald-500/50',
+        dotColor: 'bg-emerald-400'
+      }
+    ];
+
+    let scheduleItems = [];
+    let currentView = 'agenda';
+
+    // Date Utility Functions (Timezone-safe local parsing)
+    function parseLocalDate(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(dateObj, days) {
+      const copy = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      copy.setDate(copy.getDate() + days);
+      return copy;
+    }
+
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatFriendlyDate(dateObj) {
+      return dateObj.toLocaleDateString('en-AU', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function formatShortDate(dateObj) {
+      return dateObj.toLocaleDateString('en-AU', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+
+    function getDayName(dateObj) {
+      return dateObj.toLocaleDateString('en-AU', { weekday: 'long' });
+    }
+
+    // Populate Chapters Dropdown
+    function populateChapters() {
+      const unit = document.getElementById('unitSelect').value;
+      const select = document.getElementById('chapterSelect');
+      select.innerHTML = '';
+      CURRICULUM[unit].forEach(ch => {
+        const opt = document.createElement('option');
+        opt.value = ch;
+        opt.textContent = ch;
+        select.appendChild(opt);
+      });
+    }
+
+    // Apply Quick Preset
+    function applyPreset(isoDate, unit, chapterPrefix) {
+      document.getElementById('startDate').value = isoDate;
+      document.getElementById('unitSelect').value = unit;
+      document.getElementById('customTopic').value = '';
+      populateChapters();
+
+      const select = document.getElementById('chapterSelect');
+      for (let i = 0; i < select.options.length; i++) {
+        if (select.options[i].value.startsWith(chapterPrefix.split(':')[0])) {
+          select.selectedIndex = i;
+          break;
+        }
+      }
+      recalculate();
+      showToast(`Preset loaded: ${unit} starting ${formatShortDate(parseLocalDate(isoDate))}`);
+    }
+
+    // Get Current Selected Topic & Dates
+    function getCurrentSelection() {
+      const iso = document.getElementById('startDate').value || '2026-11-19';
+      const baseDate = parseLocalDate(iso);
+      const unit = document.getElementById('unitSelect').value;
+      const chapter = document.getElementById('chapterSelect').value;
+      const custom = document.getElementById('customTopic').value.trim();
+      const topic = custom ? custom : chapter;
+
+      const dates = STAGES.map(stage => {
+        const dt = addDays(baseDate, stage.offset);
+        return {
+          ...stage,
+          dateObj: dt,
+          iso: toISODate(dt),
+          friendly: formatFriendlyDate(dt),
+          short: formatShortDate(dt),
+          dayName: getDayName(dt)
+        };
+      });
+
+      return { iso, baseDate, unit, topic, dates };
+    }
+
+    // Render 4 Cards
+    function recalculate() {
+      const sel = getCurrentSelection();
+      const unitColor = sel.unit === 'MAA303' ? 'text-blue-400' : 'text-purple-400';
+      document.getElementById('activeTopicLabel').innerHTML =
+        `<span class="${unitColor} font-semibold">${sel.unit}</span> • ${sel.topic}`;
+
+      const grid = document.getElementById('cardsGrid');
+      grid.innerHTML = sel.dates.map(item => `
+        <div class="flex flex-col justify-between rounded-2xl border border-[#2F2F2F] bg-[#202020] p-4 transition ${item.borderAccent}">
+          <div>
+            <div class="mb-3 flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${item.badgeBg}">
+                <span class="h-1.5 w-1.5 rounded-full ${item.dotColor}"></span>
+                ${item.label}
+              </span>
+              <span class="font-mono text-xs text-[#9B9A97]">${item.offsetText}</span>
+            </div>
+
+            <div class="mb-1 text-lg font-bold tracking-tight text-white">
+              ${item.short}
+            </div>
+            <div class="mb-3 text-xs font-medium text-[#9B9A97]">
+              ${item.dayName}, ${item.dateObj.getFullYear()}
+            </div>
+          </div>
+
+          <div class="border-t border-[#2F2F2F] pt-3">
+            <div class="text-xs font-semibold text-[#EBEBEB]">${item.title}</div>
+            <p class="mt-1 text-[11px] leading-relaxed text-[#9B9A97]">${item.desc}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Schedule Management
+    function addToSchedule() {
+      const sel = getCurrentSelection();
+      const id = Date.now() + Math.random();
+      scheduleItems.push({
+        id,
+        unit: sel.unit,
+        topic: sel.topic,
+        d1: sel.dates[0],
+        d3: sel.dates[1],
+        d5: sel.dates[2],
+        d7: sel.dates[3]
+      });
+      saveSchedule();
+      renderSchedule();
+      showToast(`Added ${sel.unit} to your catch-up schedule`);
+    }
+
+    function removeScheduleItem(id) {
+      scheduleItems = scheduleItems.filter(item => item.id !== id);
+      saveSchedule();
+      renderSchedule();
+    }
+
+    function clearSchedule() {
+      scheduleItems = [];
+      saveSchedule();
+      renderSchedule();
+      showToast('Schedule cleared');
+    }
+
+    function loadRecommendedCatchUp() {
+      const presets = [
+        { date: '2026-11-19', unit: 'MAA303', topic: 'Chapter 1: Assurance Framework & Agency Theory (1.1–1.3)' },
+        { date: '2026-11-20', unit: 'MMM132', topic: 'Chapter 1: Introduction to Management & Mintzberg\'s Roles (1.1–1.3)' },
+        { date: '2026-11-23', unit: 'MAA303', topic: 'Chapter 2: Ethics Independence (APES 110) & Legal Liability (2.1–2.3)' },
+        { date: '2026-11-24', unit: 'MMM132', topic: 'Chapter 2: Organizational Environment Culture & Stakeholders (2.1–2.3)' },
+        { date: '2026-11-26', unit: 'MAA303', topic: 'Chapter 3: Audit Planning Client Acceptance & Analytical Procedures (3.1–3.3)' },
+        { date: '2026-11-27', unit: 'MMM132', topic: 'Chapter 3: Ethics Corporate Social Responsibility & Sustainability (3.1–3.3)' }
+      ];
+
+      scheduleItems = presets.map((p, idx) => {
+        const base = parseLocalDate(p.date);
+        const dates = STAGES.map(stage => {
+          const dt = addDays(base, stage.offset);
+          return {
+            ...stage,
+            dateObj: dt,
+            iso: toISODate(dt),
+            friendly: formatFriendlyDate(dt),
+            short: formatShortDate(dt),
+            dayName: getDayName(dt)
+          };
+        });
+        return {
+          id: idx + 1,
+          unit: p.unit,
+          topic: p.topic,
+          d1: dates[0],
+          d3: dates[1],
+          d5: dates[2],
+          d7: dates[3]
+        };
+      });
+
+      saveSchedule();
+      renderSchedule();
+      showToast('Loaded 2-Week Catch-Up Plan (Weeks 1–3 for MAA303 & MMM132)');
+    }
+
+    function setScheduleView(view) {
+      currentView = view;
+      const btnAgenda = document.getElementById('btnViewAgenda');
+      const btnTable = document.getElementById('btnViewTable');
+
+      if (view === 'agenda') {
+        btnAgenda.className = 'rounded-lg bg-[#2A2A2A] px-3 py-1.5 text-xs font-medium text-white transition';
+        btnTable.className = 'rounded-lg px-3 py-1.5 text-xs font-medium text-[#9B9A97] transition hover:text-white';
+      } else {
+        btnTable.className = 'rounded-lg bg-[#2A2A2A] px-3 py-1.5 text-xs font-medium text-white transition';
+        btnAgenda.className = 'rounded-lg px-3 py-1.5 text-xs font-medium text-[#9B9A97] transition hover:text-white';
+      }
+      renderSchedule();
+    }
+
+    function renderSchedule() {
+      const emptyEl = document.getElementById('emptySchedule');
+      const agendaEl = document.getElementById('agendaView');
+      const tableEl = document.getElementById('tableView');
+
+      if (scheduleItems.length === 0) {
+        emptyEl.classList.remove('hidden');
+        agendaEl.classList.add('hidden');
+        tableEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      if (currentView === 'table') {
+        agendaEl.classList.add('hidden');
+        tableEl.classList.remove('hidden');
+
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = scheduleItems.map(item => {
+          const pill = item.unit === 'MAA303'
+            ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+            : 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+
+          return `
+            <tr class="hover:bg-[#252525]/60">
+              <td class="py-3 pr-4">
+                <div class="flex items-center gap-2">
+                  <span class="rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${pill}">${item.unit}</span>
+                  <span class="font-medium text-[#EBEBEB]">${item.topic}</span>
+                </div>
+              </td>
+              <td class="py-3 px-3 font-mono text-[#EBEBEB]">${item.d1.short}</td>
+              <td class="py-3 px-3 font-mono text-[#EBEBEB]">${item.d3.short}</td>
+              <td class="py-3 px-3 font-mono text-[#EBEBEB]">${item.d5.short}</td>
+              <td class="py-3 px-3 font-mono text-[#EBEBEB]">${item.d7.short}</td>
+              <td class="py-3 pl-3 text-right">
+                <button onclick="removeScheduleItem(${item.id})" class="rounded-lg px-2 py-1 text-xs text-[#9B9A97] hover:bg-rose-500/15 hover:text-rose-400" title="Remove">
+                  ✕
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        tableEl.classList.add('hidden');
+        agendaEl.classList.remove('hidden');
+
+        // Group all tasks by ISO date
+        const grouped = {};
+        scheduleItems.forEach(item => {
+          [item.d1, item.d3, item.d5, item.d7].forEach(stage => {
+            if (!grouped[stage.iso]) {
+              grouped[stage.iso] = {
+                iso: stage.iso,
+                friendly: stage.friendly,
+                tasks: []
+              };
+            }
+            grouped[stage.iso].tasks.push({
+              unit: item.unit,
+              topic: item.topic,
+              stageLabel: stage.label,
+              stageTitle: stage.title,
+              badgeBg: stage.badgeBg
+            });
+          });
+        });
+
+        const sortedDays = Object.values(grouped).sort((a, b) => a.iso.localeCompare(b.iso));
+
+        agendaEl.innerHTML = sortedDays.map(day => `
+          <div class="rounded-xl border border-[#2F2F2F] bg-[#191919] p-4">
+            <div class="mb-2.5 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-white">${day.friendly}</span>
+                <span class="rounded-full bg-[#262626] px-2 py-0.5 text-[11px] font-medium text-[#9B9A97]">
+                  ${day.tasks.length} session${day.tasks.length > 1 ? 's' : ''}
+                </span>
+              </div>
+            </div>
+            <div class="space-y-2">
+              ${day.tasks.map(t => {
+                const unitBadge = t.unit === 'MAA303'
+                  ? 'text-blue-400 bg-blue-500/10 border-blue-500/20'
+                  : 'text-purple-400 bg-purple-500/10 border-purple-500/20';
+                return `
+                  <div class="flex flex-col justify-between gap-2 rounded-lg border border-[#2A2A2A] bg-[#202020] px-3 py-2 sm:flex-row sm:items-center">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="rounded border px-2 py-0.5 text-[11px] font-semibold ${t.badgeBg}">${t.stageLabel}</span>
+                      <span class="rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${unitBadge}">${t.unit}</span>
+                      <span class="text-xs font-medium text-[#EBEBEB]">${t.topic}</span>
+                    </div>
+                    <span class="text-[11px] text-[#9B9A97]">${t.stageTitle}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Persistence
+    function saveSchedule() {
+      try {
+        localStorage.setItem('deakin_1357_schedule', JSON.stringify(scheduleItems));
+      } catch (e) {}
+    }
+
+    function loadSavedSchedule() {
+      try {
+        const raw = localStorage.getItem('deakin_1357_schedule');
+        if (raw) {
+          scheduleItems = JSON.parse(raw);
+        } else {
+          // Preload Recommended Catch-Up Plan on first open for immediate utility
+          loadRecommendedCatchUp();
+        }
+      } catch (e) {}
+    }
+
+    // Clipboard Utilities (iFrame-safe using execCommand)
+    function copyTextToClipboard(text, message) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(message);
+      } catch (err) {
+        showToast('Unable to copy automatically');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copySingleSchedule() {
+      const sel = getCurrentSelection();
+      const lines = [
+        `${sel.unit} — ${sel.topic}`,
+        `• Day 1 (Brain Dump): ${sel.dates[0].friendly}`,
+        `• Day 3 (Active Recall): ${sel.dates[1].friendly}`,
+        `• Day 5 (Case/Tutorial): ${sel.dates[2].friendly}`,
+        `• Day 7 (Final Quiz & RAG): ${sel.dates[3].friendly}`
+      ];
+      copyTextToClipboard(lines.join('\n'), 'Copied 1-3-5-7 dates to clipboard');
+    }
+
+    function copyFullAgenda() {
+      if (scheduleItems.length === 0) {
+        showToast('Add at least one chapter first');
+        return;
+      }
+      const grouped = {};
+      scheduleItems.forEach(item => {
+        [item.d1, item.d3, item.d5, item.d7].forEach(stage => {
+          if (!grouped[stage.iso]) {
+            grouped[stage.iso] = { iso: stage.iso, friendly: stage.friendly, tasks: [] };
+          }
+          grouped[stage.iso].tasks.push(`- [${stage.label}] ${item.unit}: ${item.topic} (${stage.title})`);
+        });
+      });
+
+      const sortedDays = Object.values(grouped).sort((a, b) => a.iso.localeCompare(b.iso));
+      const text = sortedDays.map(d => `### ${d.friendly}\n${d.tasks.join('\n')}`).join('\n\n');
+      copyTextToClipboard(text, 'Copied full daily catch-up plan to clipboard');
+    }
+
+    function copyNotionFormula() {
+      const code = document.getElementById('notionFormulaCode').textContent;
+      copyTextToClipboard(code, 'Notion formula copied to clipboard');
+    }
+
+    function toggleFormulaDrawer() {
+      const drawer = document.getElementById('formulaDrawer');
+      const chevron = document.getElementById('drawerChevron');
+      drawer.classList.toggle('hidden');
+      chevron.style.transform = drawer.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      populateChapters();
+      recalculate();
+      loadSavedSchedule();
+      renderSchedule();
+    });
+  </script>
+</body>
+</html>
